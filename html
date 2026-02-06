@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Abdul AI Assistant</title>
+
+<style>
+  body{
+    margin:0;
+    font-family: Arial, sans-serif;
+    background:#05070c;
+    color:#00ff99;
+    overflow-x:hidden;
+  }
+
+  .top{
+    padding:16px;
+    text-align:center;
+    font-size:22px;
+    font-weight:bold;
+    background:linear-gradient(90deg,#00ff99,#00bfff);
+    color:#000;
+    box-shadow:0 0 20px rgba(0,255,153,0.3);
+  }
+
+  .box{
+    margin:14px;
+    padding:14px;
+    border-radius:16px;
+    background:rgba(0,255,153,0.06);
+    border:1px solid rgba(0,255,153,0.25);
+    box-shadow:0 0 20px rgba(0,255,153,0.08);
+  }
+
+  .row{
+    display:flex;
+    gap:10px;
+    margin-top:12px;
+  }
+
+  input{
+    flex:1;
+    padding:14px;
+    border-radius:14px;
+    border:1px solid rgba(0,255,153,0.3);
+    outline:none;
+    background:#03040a;
+    color:#00ff99;
+    font-size:15px;
+  }
+
+  button{
+    padding:14px 14px;
+    border-radius:14px;
+    border:none;
+    cursor:pointer;
+    font-weight:bold;
+    background:#00ff99;
+    color:#000;
+    transition:0.2s;
+  }
+  button:active{ transform:scale(0.96); }
+
+  .btn2{
+    background:#00bfff;
+    color:#000;
+  }
+  .btn3{
+    background:#ff0066;
+    color:#fff;
+  }
+
+  .log{
+    margin-top:12px;
+    padding:12px;
+    border-radius:14px;
+    background:#02030a;
+    border:1px solid rgba(0,255,153,0.2);
+    height:280px;
+    overflow:auto;
+    font-size:14px;
+    line-height:1.4;
+  }
+
+  .msgUser{ color:#00bfff; }
+  .msgAI{ color:#00ff99; }
+  .small{ opacity:0.8; font-size:12px; }
+
+  .chip{
+    display:inline-block;
+    padding:8px 12px;
+    border-radius:999px;
+    border:1px solid rgba(0,255,153,0.25);
+    margin:6px 6px 0 0;
+    cursor:pointer;
+    user-select:none;
+    font-size:13px;
+    background:rgba(0,255,153,0.05);
+  }
+</style>
+</head>
+
+<body>
+
+<div class="top">🤖 Abdul Voice AI Assistant</div>
+
+<div class="box">
+  <div class="small">
+    ✅ Voice Recognition + Voice Reply<br>
+    ⚠️ Note: Browser se “full mobile control” possible nahi hota.
+  </div>
+
+  <div class="row">
+    <input id="text" placeholder="Type command... (e.g. time, date, open youtube)" />
+    <button onclick="sendText()">Send</button>
+  </div>
+
+  <div class="row">
+    <button class="btn2" onclick="startListening()">🎙 Start Voice</button>
+    <button class="btn3" onclick="stopSpeaking()">🔇 Stop Voice</button>
+  </div>
+
+  <div style="margin-top:12px;">
+    <div class="chip" onclick="quick('time')">🕒 time</div>
+    <div class="chip" onclick="quick('date')">📅 date</div>
+    <div class="chip" onclick="quick('calculator 25+10')">🧮 calc</div>
+    <div class="chip" onclick="quick('open youtube')">▶ YouTube</div>
+    <div class="chip" onclick="quick('open google')">🌐 Google</div>
+    <div class="chip" onclick="quick('note save hello')">📝 save note</div>
+    <div class="chip" onclick="quick('note show')">📌 show notes</div>
+    <div class="chip" onclick="quick('help')">❓ help</div>
+  </div>
+
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+  const log = document.getElementById("log");
+  const input = document.getElementById("text");
+
+  function addLog(text, cls="msgAI"){
+    const div = document.createElement("div");
+    div.className = cls;
+    div.innerHTML = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function speak(text){
+    stopSpeaking();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "ur-PK"; // Urdu Pakistan
+    utter.rate = 1;
+    utter.pitch = 1;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function stopSpeaking(){
+    window.speechSynthesis.cancel();
+  }
+
+  function quick(cmd){
+    input.value = cmd;
+    sendText();
+  }
+
+  function sendText(){
+    const cmd = input.value.trim();
+    if(!cmd) return;
+    addLog("👤 You: " + cmd, "msgUser");
+    input.value = "";
+    handleCommand(cmd.toLowerCase());
+  }
+
+  // ---------------- Voice Recognition ----------------
+  let recognition;
+  function startListening(){
+    try{
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.lang = "ur-PK";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      addLog("🎙 Listening... bolo command", "msgAI");
+      speak("Haan bhai, bolo command");
+
+      recognition.start();
+
+      recognition.onresult = (event) => {
+        const voiceText = event.results[0][0].transcript;
+        addLog("🎤 Voice: " + voiceText, "msgUser");
+        handleCommand(voiceText.toLowerCase());
+      };
+
+      recognition.onerror = (e) => {
+        addLog("❌ Voice error: " + e.error, "msgAI");
+        speak("Voice error aa gaya");
+      };
+
+    }catch(err){
+      addLog("❌ Voice support nahi hai is browser mein.", "msgAI");
+      speak("Is browser mein voice support nahi");
+    }
+  }
+
+  function stopListening(){
+    if(recognition) recognition.stop();
+  }
+
+  // ---------------- Commands ----------------
+  function handleCommand(cmd){
+
+    // HELP
+    if(cmd === "help" || cmd.includes("commands")){
+      const helpText = `
+      ✅ Commands:<br>
+      • time<br>
+      • date<br>
+      • calculator 25+10<br>
+      • open youtube / open google<br>
+      • note save something<br>
+      • note show<br>
+      • clear notes<br>
+      `;
+      addLog(helpText);
+      speak("Commands list screen par hai");
+      return;
+    }
+
+    // TIME
+    if(cmd.includes("time")){
+      const t = new Date().toLocaleTimeString();
+      addLog("🕒 Time: " + t);
+      speak("Time hai " + t);
+      return;
+    }
+
+    // DATE
+    if(cmd.includes("date")){
+      const d = new Date().toDateString();
+      addLog("📅 Date: " + d);
+      speak("Aaj ki date hai " + d);
+      return;
+    }
+
+    // OPEN SITES
+    if(cmd.includes("open youtube")){
+      addLog("▶ Opening YouTube...");
+      speak("YouTube open kar raha hoon");
+      window.open("https://youtube.com", "_blank");
+      return;
+    }
+    if(cmd.includes("open google")){
+      addLog("🌐 Opening Google...");
+      speak("Google open kar raha hoon");
+      window.open("https://google.com", "_blank");
+      return;
+    }
+
+    // CALCULATOR
+    if(cmd.startsWith("calculator") || cmd.startsWith("calc")){
+      let expr = cmd.replace("calculator","").replace("calc","").trim();
+      try{
+        // Safe filter
+        if(!/^[0-9+\-*/().\s]+$/.test(expr)){
+          addLog("❌ Invalid calculation");
+          speak("Calculation invalid hai");
+          return;
+        }
+        const result = Function("return (" + expr + ")")();
+        addLog("🧮 Result: <b>" + result + "</b>");
+        speak("Result hai " + result);
+      }catch(e){
+        addLog("❌ Error in calculation");
+        speak("Calculation mein error hai");
+      }
+      return;
+    }
+
+    // NOTES
+    if(cmd.startsWith("note save")){
+      const note = cmd.replace("note save","").trim();
+      if(!note){
+        addLog("❌ Note text missing");
+        speak("Note kya save karna hai?");
+        return;
+      }
+      let notes = JSON.parse(localStorage.getItem("abdul_notes") || "[]");
+      notes.push({text: note, time: new Date().toLocaleString()});
+      localStorage.setItem("abdul_notes", JSON.stringify(notes));
+      addLog("✅ Note saved: " + note);
+      speak("Note save ho gaya");
+      return;
+    }
+
+    if(cmd.includes("note show")){
+      let notes = JSON.parse(localStorage.getItem("abdul_notes") || "[]");
+      if(notes.length === 0){
+        addLog("📌 No notes saved.");
+        speak("Koi note save nahi hai");
+        return;
+      }
+      let html = "<b>📌 Notes:</b><br>";
+      notes.forEach((n,i)=>{
+        html += (i+1) + ") " + n.text + " <span class='small'>(" + n.time + ")</span><br>";
+      });
+      addLog(html);
+      speak("Notes screen par show ho gaye");
+      return;
+    }
+
+    if(cmd.includes("clear notes")){
+      localStorage.removeItem("abdul_notes");
+      addLog("🗑 Notes cleared.");
+      speak("Notes clear ho gaye");
+      return;
+    }
+
+    // DEFAULT
+    addLog("🤖 Sorry bhai, ye command samajh nahi aayi. 'help' bolo.");
+    speak("Sorry bhai, command samajh nahi aayi. Help bolo.");
+  }
+
+  // Welcome
+  addLog("🤖 Ready! Voice use karne ke liye Start Voice dabao.");
+  speak("Assalam o Alaikum Abdul bhai. Main ready hoon.");
+</script>
+
+</body>
+</html>
